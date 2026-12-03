@@ -41,12 +41,20 @@ function validate(text: string): void {
   if (text.includes("\n") || text.includes("\r")) {
     throw new Error("entry must be a single line");
   }
-  // At most two sentences: count sentence-ending marks (. ! ?).
-  const terminators = text.match(/[.!?]/g) ?? [];
+  // At most two sentences: count sentence-ending marks (. ! ?), ignoring
+  // a mark that sits inside single quotes (e.g. a quoted sign), so the
+  // count tracks real sentence ends, not quoted punctuation.
+  const unquoted = text.replace(/'[^']*'/g, (m) => " ".repeat(m.length));
+  const terminators = unquoted.match(/[.!?]/g) ?? [];
   if (terminators.length < 1 || terminators.length > MAX_SENTENCES) {
     throw new Error(
       `entry must be 1..${MAX_SENTENCES} sentences, got ${terminators.length}`,
     );
+  }
+  // The line must close on a verdict a real review site would publish:
+  // its final sentence names the star rating.
+  if (!/\bone star\b/i.test(text)) {
+    throw new Error("entry must close on its one-star verdict");
   }
 }
 
